@@ -28,8 +28,8 @@ import (
 	"time"
 )
 
-// Version is this SDK release; module releases also use the matching v2.1.1 git tag.
-const Version = "2.1.1"
+// Version is this SDK release; module releases also use the matching v2.2.0 git tag.
+const Version = "2.2.0"
 
 const userAgent = "PermitCore-Go/1.0"
 

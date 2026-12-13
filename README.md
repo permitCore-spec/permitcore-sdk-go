@@ -1,12 +1,14 @@
 # PermitCore Go SDK
 
+Start here: [create a product, integrate licensing and publish your Store](https://permitcore.dev/docs/getting-started).
+
 Language reference: [installation, requirements and SDK usage](https://permitcore.dev/docs/sdks/go).
-This guide and the public reference describe SDK 2.1.1; check the platform requirements before choosing a build target.
+This guide and the public reference describe SDK 2.2.0; check the platform requirements before choosing a build target.
 
 Official Go client for [PermitCore](https://permitcore.dev) license management.
 
 **License:** [MIT](LICENSE), copyright permitcore. Include the license notice when redistributing
-the Go SDK. The grant covers this Go SDK source, including the unchanged 2.1.1 source; it does
+the Go SDK. The grant covers this Go SDK source, including earlier immutable module archives; it does
 not license the hosted service or backend. Previously published Go module archives are immutable
 and have not been repacked or retagged. For an older archive without the notice file, retain
 the [repository license](https://github.com/permitCore-spec/permitcore-sdk-go/blob/main/LICENSE).
@@ -23,7 +25,7 @@ Install the matching tagged Go module when that version is available:
 
 ```
 # Requires this exact version to be available in the module registry/tag:
-go get github.com/permitCore-spec/permitcore-sdk-go/v2@v2.1.1
+go get github.com/permitCore-spec/permitcore-sdk-go/v2@v2.2.0
 ```
 
 Go modules are VCS/tag-based, not served from a central package registry like npm or PyPI — this
@@ -34,7 +36,7 @@ local edits before a real release)? Extract it, then add a `replace` directive t
 `go.mod` pointing at the extracted folder:
 
 ```
-require github.com/permitCore-spec/permitcore-sdk-go/v2 v2.1.1
+require github.com/permitCore-spec/permitcore-sdk-go/v2 v2.2.0
 
 replace github.com/permitCore-spec/permitcore-sdk-go/v2 => ./permitcore-sdk-go
 ```
@@ -274,8 +276,8 @@ responses, offline validation or license processing. See the [Cookie Policy](htt
 Website activation reporting is isolated to production background jobs. An analytics queue
 outage does not change a successful SDK license-validation response.
 
-Project website: [PermitCore](https://permitcore.dev/) — public directory links, including
-ToolFame, are in its footer. [API and SDK documentation](https://permitcore.dev/docs).
+Project website: [PermitCore](https://permitcore.dev/) — public directory links are in its
+footer. [API and SDK documentation](https://permitcore.dev/docs).
 
 
 Paddle credit-only subscription updates do not create or renew licenses or clear payment debt.
@@ -287,9 +289,9 @@ Admin payment settings show saved provider/mode and safe expandable event detail
 not change SDK requests, responses, retries or entitlement behavior in any of the eight SDKs.
 The [Store setup guide](https://permitcore.dev/docs/store#checkout-provider) explains configuration.
 
-## HTTP failure handling — SDK 2.1.1
+## HTTP failure handling — SDK 2.2.0
 
-SDK 2.1.1 includes the earlier HTTP-authority fixes for validate/activate: a 4xx response
+SDK 2.2.0 includes the earlier HTTP-authority fixes for validate/activate: a 4xx response
 cannot return successful offline validation, even if a previously verified cache exists. Valid
 server error codes are retained; empty, malformed or contradictory rejection bodies return
 `HttpError`. A failed or interrupted rejection body does not erase a received HTTP status.
@@ -301,9 +303,9 @@ distributions. Release acceptance and current availability are recorded in the p
 See [SDK availability and HTTP behavior](https://permitcore.dev/docs/sdks) for publication and environment acceptance; source availability is not a registry release.
 
 
-## Floating sessions — SDK 2.1.1
+## Floating sessions — SDK 2.2.0
 
-SDK 2.1.1 includes the preceding HTTP-authority fixes and floating checkout,
+SDK 2.2.0 includes the preceding HTTP-authority fixes and floating checkout,
 heartbeat and release in all eight clients. Registry availability must be verified separately.
 
 Methods: `Checkout / Heartbeat / TryCheckin / Checkin` (in that order). Checkout sends the license key and device ID, plus an
@@ -325,7 +327,7 @@ Shared floating vectors and real loopback connection failures are included in th
 Heartbeat may retry network/5xx failures under the bounded policy below. Checkout and checkin are sent once.
 
 
-## Device removal and usage reporting — SDK 2.1.1
+## Device removal and usage reporting — SDK 2.2.0
 
 `Deactivate(tenantSlug, licenseKey, activationId)` confirms device removal only on HTTP 204.
 The activation ID identifies an existing activation of this license; obtain it through the
@@ -345,7 +347,7 @@ malformed, missing or string boolean fields return false. No offline cache or au
 are used. False does not prove the server did not record a request whose response was lost;
 blind retries can duplicate billing usage.
 
-## Transport configuration — SDK 2.1.1
+## Transport configuration — SDK 2.2.0
 
 Use `New(url, Options{Timeout: 10*time.Second, MaxRetries: &retries})`. A nil retry pointer means two; a pointer to zero disables retries. Zero timeout uses the default; negative timeout is rejected.
 
@@ -369,7 +371,7 @@ to its adapter.
 ### Online offline-token status check
 
 The optional server verification call uses `POST /api/v1/offline/verify` without an Admin
-session. SDK 2.1.1 accompanies the tenant-scoped API verification repair. Tracked revoked
+session. SDK 2.2.0 includes the tenant-scoped online verification behavior. Tracked revoked
 tokens and compromised signing keys are rejected; valid vendor self-issued tokens need no
 server record. Offline signature checks cannot discover later server revocation until the
 application reconnects, and retain the signed expiry deadline.
@@ -395,7 +397,7 @@ change this SDK's verification rules, or deploy an independent issuer. Test reco
 
 Account-data ZIP exports also include encrypted license inventory, IVs and the tenant encryption salt.
 Keep your passphrase separately. The ZIP is a selected export, not a complete service backup;
-version 2 also includes customer/Store/payment records, usage, access configuration and public key history.
+version 3 includes customer/Store/payment records, platform Paddle checkout/event history, usage, access configuration and public key history. Recovery accepts older version 2 inventories, clears operational provider bindings and never reopens introductory-trial eligibility.
 Original asset files, raw provider records and private signing keys still need separate recovery steps. See the
 [exit plan](https://permitcore.dev/exit-plan) and test your migration independently.
 
@@ -415,4 +417,109 @@ restore drills do not guarantee full app recovery. See [Security](https://permit
 and the repository's `docs/SECURITY_OPERATIONS.md` for retention/reporting boundaries.
 This documentation clarification leaves SDK runtime, wire behavior and package version unchanged.
 
-Documentation QA: install commands must copy literally, without hidden separators or edge email rewrites. See docs/QA_FIXES_2026-10-27.md; this web/help change does not alter SDK runtime, wire contracts or version 2.1.1.
+### Account operations and hosted boundaries
+
+Hosted connections require TLS1.2 or newer. Account recovery is a separate
+control-plane operation: exports can contain confidential customer/payment data,
+need the original recovery material, and do not restore operational provider
+credentials automatically. See [account recovery](https://permitcore.dev/docs/account#recovery-package).
+Keep private signing keys and management credentials out of customer applications.
+
+Each vendor chooses Stripe or Paddle for its Store. Existing purchases retain
+their original connection; checkout has no automatic provider fallback. See
+[Store setup](https://permitcore.dev/docs/store#checkout-provider).
+
+Staging and production share hosted account data. Use the intended API origin and
+only authorized test accounts; isolated restore drills must use a separate database.
+The status page and operational backups do not certify every licensing/payment
+flow. Device history records observed successful online contact, not live presence.
+Previously issued offline proofs retain their signed deadlines after device removal.
+See [security and deployment](https://permitcore.dev/docs/security).
+
+Documentation exports provide clickable contents and bookmarks. SDK examples still
+need your own product, license, trusted configuration and application host flow.
+
+## Active device capacity — SDK 2.2.0
+
+All plan limits apply to total occupied device seats across the account, including test,
+revoked and expired licenses and imported seats. Free: 50; Starter: 1,000; Professional:
+10,000; Enterprise: unlimited. Active top-ups add capacity. Renewal and plan changes
+do not reset usage. Existing devices keep their normal license validation rules when
+capacity is exceeded; only new activations are blocked with `ActiveDeviceLimitReached`.
+Same-device node-locked reactivation uses no additional seat. Confirmed device removal
+or reset releases seats; already issued signed offline proof keeps its original deadline.
+The legacy `PoolExhausted` code is deprecated and is no longer returned. All nine source SDKs
+preserve the new code verbatim. See the release ledger for package publication and target-specific acceptance.
+
+
+### Native Godot integration
+
+PermitCore also provides a ninth official SDK, native Godot GDScript2.2.1. See the
+[Godot reference](https://permitcore.dev/docs/sdks/godot) for installation, all shared
+operations, trusted offline configuration and actual platform acceptance. This addition
+has its own release channel. Existing release tags remain immutable; see the
+registry ledger for the version currently published in each channel.
+
+
+## Credits and BYOK
+
+These online credit methods are included in this SDK source release. Check the registry release ledger before selecting a published version.
+`getCreditBalance` (idiomatic spelling below) reads the online balance without an
+API key and is safe in client applications. Consumption belongs on your developer
+backend/dedicated server. **Never embed an API key in a shipped game, browser or
+desktop build.** Pass the server API key explicitly per call; it is never placed in
+the license/offline cache. Prefer a restricted `credits:consume` key.
+
+```go
+balance := client.GetCreditBalance(licenseKey)
+debit := client.ConsumeCredits(licenseKey, 5, jobID, serverAPIKey, "image_render")
+```
+
+The typed result carries allowed, remaining, allowanceRemaining, topUpRemaining,
+periodEndsAt, replayed and errorCode (idiomatic property names apply). Insufficient
+credits are HTTP200 with `allowed=false` and `insufficient_credits`. Network, HTTP
+and malformed-response failures never allow offline consumption. Credit calls make
+one attempt; retry the same durable job idempotency key after an uncertain result.
+A conflicting amount returns409. Proceed with paid work only when allowed is true.
+
+BYOK uses the existing validated-license feature helper; these application functions
+are illustrative placeholders, not SDK methods:
+
+```go
+if result.HasFeature("byok") {
+    useCustomerProviderKey()
+} else {
+    callYourCreditConsumingBackend()
+}
+```
+
+Keep provider keys on the appropriate customer/backend boundary. The fallback
+backend consumes credits before running the paid action and durably tracks job
+completion. See [developer HTTP, scope, migration and payment contract](../../docs/AI_CREDITS.md).
+
+
+### Credit top-ups
+
+`GrantCredits / ReverseCreditGrant / CreateTopUpReference` add online grant, reversal and top-up-reference operations.
+Pass the server API key explicitly on each call; it is never cached. A `credits:grant`
+key can call only those three operations. Grant/reverse require an enabled
+`Credits:TopUpsEnabled` server; creating a grant key also requires scoped-key issuance.
+Use one durable idempotency key per paid grant; repeat it after an uncertain response.
+Refund reversal can leave negative credit debt, without revoking the software license.
+
+**Server-side/backend or dedicated server only. Never embed or ship a grant key in
+client software, browser code, a game, Unity/Godot export or desktop application.**
+A top-up reference has separate reference/expiry/error fields; send it to the provider
+checkout for an existing license. It grants no access by itself. These operations perform no automatic retries or offline fallback.
+See the repository developer contract `docs/AI_CREDITS.md` for supported payment channels,
+provider metadata fields, uniform target errors and rollout/rollback boundaries.
+
+
+### Credit balance webhooks
+
+The vendor's HTTPS backend can subscribe to `credits.balance_low` and
+`credits.depleted`. Verify the existing webhook signature and deduplicate event IDs.
+The payload contains license/product IDs, balance split, period end and threshold;
+no license key, customer email, payment source or idempotency key. Customer balance
+and recent activity are web-account features, not SDK methods. Existing credit
+methods use the shared HTTP contract. Check the release ledger for publication status.
